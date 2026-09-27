@@ -11,6 +11,7 @@ public class RegisterDto
     [Required]
     public string DisplayName { get; set; } = "";
 
+    [Required]
     [MinLength(4)]
     public string Password { get; set; } = "";
 }

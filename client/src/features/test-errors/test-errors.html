@@ -1,0 +1,17 @@
+<div class="flex justify-center gap-3 pt-10">
+    <button class="btn btn-accent" (click)="get400Error()">Test 400 error</button>
+    <button class="btn btn-neutral" (click)="get401Error()">Test 401 error</button>
+    <button class="btn btn-warning" (click)="get404Error()">Test 404 error</button>
+    <button class="btn btn-secondary" (click)="get500Error()">Test 500 error</button>
+    <button class="btn btn-info" (click)="get400ValidationError()">Test 400 validation error</button>
+</div>
+
+@if (validationErrors().length) {
+<div class="card flex bg-base-100 p-3 mt-5 w-1/2 mx-auto rounded-2xl">
+    <ul class="flex flex-col text-red-600 space-y-2">
+        @for (error of validationErrors(); track $index) {
+        <li>{{error}}</li>
+        }
+    </ul>
+</div>
+}
