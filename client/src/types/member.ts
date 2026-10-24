@@ -1,0 +1,20 @@
+export type Member = {
+    id: string
+    imageUrl?: string
+    description?: string
+    dateOfBirth: string
+    created: string
+    lastActive: string
+    displayName: string
+    gender: string
+    city: string
+    country: string
+}
+
+export type Photo = {
+    id: number
+    url: string
+    publicId?: string
+    memberId: string
+}
+

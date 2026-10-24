@@ -3,6 +3,7 @@ export type User = {
     displayName: string;
     email: string;
     imageUrl?: string;
+    token: string;
 }
 
 export type LoginCreds = {
