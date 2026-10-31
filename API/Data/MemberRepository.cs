@@ -11,6 +11,11 @@ public class MemberRepository(AppDbContext context) : IMemberRepository
         return await context.Members.FindAsync(id);
     }
 
+    public async Task<Member?> GetMemberForUpdateAsync(string id)
+    {
+        return await context.Members.Include(x => x.User).SingleOrDefaultAsync(y => y.Id == id);
+    }
+
     public async Task<IReadOnlyList<Photo>> GetMemberPhotosAsync(string memberId)
     {
         return await context.Members

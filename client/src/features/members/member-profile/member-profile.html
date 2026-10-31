@@ -1,4 +1,4 @@
-@if (member(); as member) {
+@if (memberService.member(); as member) {
   <div class="flex flex-col gap-3">
     <div class="flex gap-3">
       <span class="font-semibold">Member since:</span>
@@ -9,6 +9,61 @@
       <span>{{ member.lastActive | date: 'dd MMM yyyy h:mm a' }}</span>
     </div>
     <h3 class="text-lg text-primary font-semibold">About {{ member.displayName }}</h3>
-    <div>{{ member.description }}</div>
+    @if (memberService.editMode()) {
+      <form #editForm="ngForm" (ngSubmit)="updateProfile()" class="flex flex-col gap-4 w-full">
+        <label class="floating-label">
+          <span>Display Name</span>
+          <input
+            class="input w-full"
+            name="displayName"
+            placeholder="Display Name"
+            [(ngModel)]="editableMember.displayName"
+          />
+        </label>
+
+        <label class="floating-label">
+          <span>Description</span>
+          <textarea
+            class="textarea w-full"
+            name="description"
+            placeholder="Description"
+            [(ngModel)]="editableMember.description"
+          ></textarea>
+        </label>
+
+        <label class="floating-label">
+          <span>City</span>
+          <input
+            class="input w-full"
+            name="city"
+            placeholder="City"
+            [(ngModel)]="editableMember.city"
+          />
+        </label>
+
+        <label class="floating-label">
+          <span>Country</span>
+          <input
+            class="input w-full"
+            name="country"
+            placeholder="Country"
+            [(ngModel)]="editableMember.country"
+          />
+        </label>
+
+        <div class="flex self-end">
+          <button
+            [disabled]="!editForm.dirty"
+            type="submit"
+            (submit)="updateProfile()"
+            class="btn btn-success"
+          >
+            Submit
+          </button>
+        </div>
+      </form>
+    } @else {
+      <div>{{ member.description }}</div>
+    }
   </div>
 }
