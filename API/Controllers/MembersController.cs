@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using API.DTOs;
 using API.Entities;
 using API.Extensions;
@@ -9,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace API.Controllers
 {
     [Authorize]
-    public class MembersController(IMemberRepository memberRepository) : BaseAPIController
+    public class MembersController(IMemberRepository memberRepository, IPhotoService photoService) : BaseAPIController
     {
         [HttpGet] // api/members
         public async Task<ActionResult<IReadOnlyList<Member>>> GetMembers()
@@ -52,6 +51,83 @@ namespace API.Controllers
             if (await memberRepository.SaveAllAsync()) return NoContent();
 
             return BadRequest("Failed to update member");
+        }
+
+        [HttpPost("add-photo")]
+        public async Task<ActionResult<Photo>> AddPhoto([FromForm] IFormFile file)
+        {
+            var memberId = User.GetMemberId();
+            if (memberId is null) return BadRequest("Could not find id in token");
+            var member = await memberRepository.GetMemberForUpdateAsync(memberId);
+            if (member is null) return BadRequest("Could not get member");
+
+            var result = await photoService.UploadPhotoAsync(file);
+
+            if (result.Error is not null) return BadRequest(result.Error.Message);
+
+            var photo = new Photo
+            {
+                Url = result.SecureUrl.AbsoluteUri,
+                PublicId = result.PublicId,
+                MemberId = memberId
+            };
+
+            if (member.ImageUrl is null)
+            {
+                member.ImageUrl = photo.Url;
+                member.User.ImageUrl = photo.Url;
+            }
+
+            member.Photos.Add(photo);
+
+            if (await memberRepository.SaveAllAsync()) return photo;
+
+            return BadRequest("Problem adding photo");
+        }
+
+        [HttpPut("set-main-photo/{photoId}")]
+        public async Task<ActionResult> SetMainPhoto(int photoId)
+        {
+            var member = await memberRepository.GetMemberForUpdateAsync(User.GetMemberId());
+            if (member is null) return BadRequest("Could not get member");
+
+            var photo = member.Photos.SingleOrDefault(x => x.Id == photoId);
+            if (photo is null || member.ImageUrl == photo.Url)
+            {
+                return BadRequest("Cannot set this as main image");
+            }
+
+            member.ImageUrl = photo.Url;
+            member.User.ImageUrl = photo.Url;
+
+            if (await memberRepository.SaveAllAsync()) return NoContent();
+
+            return BadRequest("Failed to set main photo");
+        }
+
+        [HttpDelete("delete-photo/{photoId}")]
+        public async Task<ActionResult> DeletePhoto(int photoId)
+        {
+            var member = await memberRepository.GetMemberForUpdateAsync(User.GetMemberId());
+            if (member is null) return BadRequest("Could not get member");
+
+            var photo = member.Photos.SingleOrDefault(x => x.Id == photoId);
+            if (photo is null || member.ImageUrl == photo.Url)
+            {
+                return BadRequest("Cannot delete this photo");
+            }
+
+            if (photo.PublicId is not null)
+            {
+                var result = await photoService.DeletePhotoAsync(photo.PublicId);
+                if (result.Error is not null) return BadRequest(result.Error.Message);
+            }
+
+            member.Photos.Remove(photo);
+
+            if (await memberRepository.SaveAllAsync()) return Ok();
+
+            return BadRequest("Failed to delete photo");
         }
     }
 }
