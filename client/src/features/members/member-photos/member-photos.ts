@@ -37,6 +37,9 @@ export class MemberPhotos implements OnInit {
         this.photos.update((currentPhotos) => [...currentPhotos, photo]);
         this.memberService.editMode.set(false);
         this.loading.set(false);
+        if (!this.memberService.member()?.imageUrl) {
+          this.setMainPhotoLocal(photo);
+        }
       },
       error: (error) => {
         console.error('Error uploading photo: ', error);
@@ -48,16 +51,7 @@ export class MemberPhotos implements OnInit {
   setMainPhoto(photo: Photo) {
     this.memberService.setMainPhoto(photo.id).subscribe({
       next: () => {
-        const currentUser = this.accountService.currentUser();
-        if (currentUser) currentUser.imageUrl = photo.url;
-        this.accountService.setCurrentUser(currentUser as User);
-        this.memberService.member.update(
-          (member) =>
-            ({
-              ...member,
-              imageUrl: photo.url,
-            }) as Member,
-        );
+        this.setMainPhotoLocal(photo);
       },
     });
   }
@@ -70,5 +64,18 @@ export class MemberPhotos implements OnInit {
         );
       },
     });
+  }
+
+  private setMainPhotoLocal(photo: Photo) {
+    const currentUser = this.accountService.currentUser();
+    if (currentUser) currentUser.imageUrl = photo.url;
+    this.accountService.setCurrentUser(currentUser as User);
+    this.memberService.member.update(
+      (member) =>
+        ({
+          ...member,
+          imageUrl: photo.url,
+        }) as Member,
+    );
   }
 }
