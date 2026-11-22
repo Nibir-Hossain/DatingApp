@@ -25,11 +25,19 @@ export type EditableMember = {
   country: string;
 };
 
-export class MemberParams {
+export class PagingParams {
+  pageNumber = 1;
+  pageSize = 10;
+}
+
+export class MemberParams extends PagingParams {
   gender?: string;
   minAge = 18;
   maxAge = 100;
-  pageNumber = 1;
-  pageSize = 10;
-  orderBy = "lastActive";
+  orderBy = 'lastActive';
+}
+
+export class LikesParams extends PagingParams {
+  memberId?: string;
+  predicate = 'liked';
 }
