@@ -47,7 +47,7 @@ public class LikesRepository(AppDbContext context) : ILikesRepository
                         .Select(x => x.SourceMember);
                 break;
         }
-        return await PaginationHelper.CreateAsyn(result, likesParams.PageNumber, likesParams.PageSize);
+        return await PaginationHelper.CreateAsync(result, likesParams.PageNumber, likesParams.PageSize);
     }
 
     public async Task<bool> SaveAllChangeAsync()

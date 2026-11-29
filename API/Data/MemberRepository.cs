@@ -44,7 +44,7 @@ public class MemberRepository(AppDbContext context) : IMemberRepository
             _ => query.OrderByDescending(x => x.LastActive)
         };
 
-        return await PaginationHelper.CreateAsyn(query, memberParams.PageNumber, memberParams.PageSize);
+        return await PaginationHelper.CreateAsync(query, memberParams.PageNumber, memberParams.PageSize);
     }
 
     public async Task<bool> SaveAllAsync()
