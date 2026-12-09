@@ -15,31 +15,67 @@ export class AccountService {
   public currentUser = signal<User | null>(null);
 
   register(creds: RegisterCreds) {
-    return this.http.post<User>(this.baseUrl + 'account/register', creds).pipe(
-      tap((user) => {
-        this.setCurrentUser(user);
-      }),
-    );
+    return this.http
+      .post<User>(this.baseUrl + 'account/register', creds, { withCredentials: true })
+      .pipe(
+        tap((user) => {
+          this.setCurrentUser(user);
+          this.startRefreshTokenTimer();
+        }),
+      );
   }
 
   login(creds: LoginCreds) {
-    return this.http.post<User>(this.baseUrl + 'account/login', creds).pipe(
-      tap((user) => {
-        this.setCurrentUser(user);
-      }),
+    return this.http
+      .post<User>(this.baseUrl + 'account/login', creds, { withCredentials: true })
+      .pipe(
+        tap((user) => {
+          this.setCurrentUser(user);
+          this.startRefreshTokenTimer();
+        }),
+      );
+  }
+
+  refreshToken() {
+    return this.http.post<User>(
+      this.baseUrl + 'account/refresh-token',
+      {},
+      { withCredentials: true },
+    );
+  }
+
+  startRefreshTokenTimer() {
+    setInterval(
+      () => {
+        this.refreshToken().subscribe({
+          next: (user) => {
+            this.setCurrentUser(user);
+          },
+          error: () => {
+            this.logout();
+          },
+        });
+      },
+      5 * 60 * 1000, // 5 minutes
     );
   }
 
   setCurrentUser(user: User) {
-    localStorage.setItem('user', JSON.stringify(user));
+    user.roles = this.getRolesFromToken(user);
     this.currentUser.set(user);
     this.likesService.getLikeIds();
   }
 
   logout() {
-    localStorage.removeItem('user');
     localStorage.removeItem('filters');
     this.currentUser.set(null);
     this.likesService.clearLikeIds();
+  }
+
+  private getRolesFromToken(user: User): string[] {
+    const token = user.token.split('.')[1];
+    const decodedPayload = atob(token);
+    const parsedPayload = JSON.parse(decodedPayload);
+    return Array.isArray(parsedPayload.role) ? parsedPayload.role : [parsedPayload.role];
   }
 }
