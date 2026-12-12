@@ -15,7 +15,7 @@ export class MemberCard {
   private likesService = inject(LikesService);
   private presenceService = inject(PresenceService);
   member = input.required<Member>();
-  hasLiked = computed(() => {
+  protected hasLiked = computed(() => {
     return this.likesService.likeIds().includes(this.member().id);
   });
   isOnline = computed(() => {
@@ -24,15 +24,6 @@ export class MemberCard {
 
   toggleLike(event: Event) {
     event.stopPropagation();
-    let targetMemberId = this.member().id;
-    this.likesService.toggleLike(targetMemberId).subscribe({
-      next: () => {
-        if (this.hasLiked()) {
-          this.likesService.likeIds.update((ids) => ids.filter((x) => x != targetMemberId));
-        } else {
-          this.likesService.likeIds.update((ids) => [...ids, targetMemberId]);
-        }
-      },
-    });
+    this.likesService.toggleLike(this.member().id);
   }
 }

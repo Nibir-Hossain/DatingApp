@@ -88,8 +88,11 @@
           <ul
             tabindex="0"
             class="dropdown-content menu bg-base-100 rounded-box z-1 w-52 p-2 shadow-sm"
+            (click)="handleUserSelectItem()"
           >
-            <li><a routerLink="members/{{ user.id }}">Edit profile</a></li>
+            <li>
+              <a routerLink="members/{{ user.id }}">Edit profile</a>
+            </li>
             <li><a (click)="logout()">Logout</a></li>
           </ul>
         </div>
@@ -109,7 +112,13 @@
             [(ngModel)]="creds.password"
             name="password"
           />
-          <button type="submit" class="btn">Login</button>
+
+          <button type="submit" class="btn btn-primary">
+            @if (loading()) {
+              <span class="loading loading-spinner mr-2"></span>
+            }
+            Login
+          </button>
         </form>
       }
     </div>

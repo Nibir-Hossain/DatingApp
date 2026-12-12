@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace API.SignalR;
 
-public class MessageHub(IMessageRepository messageRepository, IMemberRepository memberRepository, IHubContext<PresenceHub> presenceHub) : Hub
+public class MessageHub(IUnitOfWork unitOfWork, IHubContext<PresenceHub> presenceHub) : Hub
 {
     public override async Task OnConnectedAsync()
     {
@@ -17,14 +17,14 @@ public class MessageHub(IMessageRepository messageRepository, IMemberRepository 
         await Groups.AddToGroupAsync(Context.ConnectionId, groupName);
         await AddToGroup(groupName);
 
-        var messages = await messageRepository.GetMessageThread(GetUserId(), otherUser);
+        var messages = await unitOfWork.MessageRepository.GetMessageThread(GetUserId(), otherUser);
         await Clients.Group(groupName).SendAsync("ReceiveMessageThread", messages);
     }
 
     public async Task SendMessage(CreateMessageDto createMessageDto)
     {
-        var sender = await memberRepository.GetMemberByIdAsync(GetUserId());
-        var recipient = await memberRepository.GetMemberByIdAsync(createMessageDto.RecipientId);
+        var sender = await unitOfWork.MemberRepository.GetMemberByIdAsync(GetUserId());
+        var recipient = await unitOfWork.MemberRepository.GetMemberByIdAsync(createMessageDto.RecipientId);
 
         if (sender is null || recipient is null || sender.Id == createMessageDto.RecipientId)
         {
@@ -39,15 +39,15 @@ public class MessageHub(IMessageRepository messageRepository, IMemberRepository 
         };
 
         var groupName = GetGroupName(sender.Id, recipient.Id);
-        var group = await messageRepository.GetMessageGroup(groupName);
+        var group = await unitOfWork.MessageRepository.GetMessageGroup(groupName);
         var userInGroup = group is not null && group.Connections.Any(x => x.UserId == message.RecipientId);
         if (userInGroup)
         {
             message.DateRead = DateTime.UtcNow;
         }
 
-        messageRepository.AddMessage(message);
-        if (await messageRepository.SaveAllAsync())
+        unitOfWork.MessageRepository.AddMessage(message);
+        if (await unitOfWork.Complete())
         {
             await Clients.Group(groupName).SendAsync("NewMessage", message.ToDto());
 
@@ -62,7 +62,7 @@ public class MessageHub(IMessageRepository messageRepository, IMemberRepository 
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        await messageRepository.RemoveConnection(Context.ConnectionId);
+        await unitOfWork.MessageRepository.RemoveConnection(Context.ConnectionId);
         await base.OnDisconnectedAsync(exception);
     }
 
@@ -74,17 +74,17 @@ public class MessageHub(IMessageRepository messageRepository, IMemberRepository 
 
     private async Task<bool> AddToGroup(string groupName)
     {
-        var group = await messageRepository.GetMessageGroup(groupName);
+        var group = await unitOfWork.MessageRepository.GetMessageGroup(groupName);
         var connection = new Connection(Context.ConnectionId, GetUserId());
 
         if (group is null)
         {
             group = new Group(groupName);
-            messageRepository.AddGroup(group);
+            unitOfWork.MessageRepository.AddGroup(group);
         }
 
         group.Connections.Add(connection);
-        return await messageRepository.SaveAllAsync();
+        return await unitOfWork.Complete();
     }
 
     private string GetUserId()

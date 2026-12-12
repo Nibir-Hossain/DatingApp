@@ -10,5 +10,4 @@ public interface ILikesRepository
     Task<IReadOnlyList<string>> GetCurrentMemberLikeIds(string memberId);
     void AddLike(MemberLike like);
     void DeleteLike(MemberLike like);
-    Task<bool> SaveAllChangeAsync();
 }
