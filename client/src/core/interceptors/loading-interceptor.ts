@@ -43,6 +43,14 @@ export const loadingInterceptor: HttpInterceptorFn = (req, next) => {
     invalidateCache('/messages');
   }
 
+  if (req.method.includes('POST') && req.url.includes('/members')) {
+    invalidateCache('/members');
+  }
+
+  if (req.method.includes('DELETE') && req.url.includes('/members')) {
+    invalidateCache('/members');
+  }
+
   if (req.method.includes('PUT') && req.url.includes('/admin')) {
     invalidateCache('/admin');
   }

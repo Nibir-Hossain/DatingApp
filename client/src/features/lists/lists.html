@@ -1,5 +1,5 @@
 @if (paginatedMembers(); as paginatedResult) {
-  <div class="flex flex-col w-full">
+  <div class="flex flex-col w-full h-[calc(100vh-8rem)]">
     <div class="flex justify-between items-center">
       <div class="tabs tabs-box tabs-lg text-primary w-fit">
         @for (tab of tabs; track $index) {
@@ -28,7 +28,7 @@
 
     @if (paginatedResult.items; as members) {
       @if (members.length > 0) {
-        <div class="grid grid-cols-5 gap-6 mt-3">
+        <div class="grid grid-cols-5 gap-6 flex-1 min-h-0 overflow-auto content-start pt-3 pb-2">
           @for (member of members; track member.id) {
             <app-member-card [member]="member" />
           }

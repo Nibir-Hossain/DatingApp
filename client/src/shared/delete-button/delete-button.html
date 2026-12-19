@@ -1,4 +1,8 @@
-<button (click)="onClick($event)" [disabled]="isDisabled()" class="z-50 cursor-pointer">
+<button
+  (click)="onClick($event)"
+  [disabled]="isDisabled()"
+  class="z-50 cursor-pointer disabled:cursor-not-allowed"
+>
   <svg
     xmlns="http://www.w3.org/2000/svg"
     fill="none"
