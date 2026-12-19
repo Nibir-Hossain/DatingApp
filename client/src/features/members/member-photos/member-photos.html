@@ -1,14 +1,19 @@
 @if (!memberService.editMode()) {
   @if (photos(); as photos) {
     @if (photos.length > 0) {
-      <div class="grid grid-cols-4 auto-rows-min gap-3 p-5 h-[65vh] overflow-auto">
+      <div class="grid grid-cols-4 auto-rows-min gap-3 p-5 h-[30vh] overflow-auto">
         @for (photo of photos; track photo.id) {
           <div class="relative">
-            <img src="{{ photo.url }}" alt="photot of member" class="w-full rounded-lg" />
+            <img
+              src="{{ photo.url }}"
+              alt="photot of member"
+              class="w-full rounded-lg"
+              [class.opacity-30]="!photo.isApproved"
+            />
             @if (accountService.currentUser()?.id == memberService.member()?.id) {
               <app-favourite-button
                 class="absolute top-1 right-1"
-                [isDisabled]="photo.url == memberService.member()?.imageUrl"
+                [isDisabled]="photo.url == memberService.member()?.imageUrl || !photo.isApproved"
                 [isSelected]="photo.url == memberService.member()?.imageUrl"
                 (onButtonClick)="setMainPhoto(photo)"
               />
@@ -17,6 +22,11 @@
                 [isDisabled]="photo.url == memberService.member()?.imageUrl"
                 (onButtonClick)="deletePhoto(photo.id)"
               />
+              @if (!photo.isApproved) {
+                <div class="absolute bottom-2 badge badge-outline badge-error">
+                  Awaiting approval
+                </div>
+              }
             }
           </div>
         }

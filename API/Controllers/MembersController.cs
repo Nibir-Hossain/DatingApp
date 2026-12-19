@@ -30,7 +30,8 @@ namespace API.Controllers
         [HttpGet("{id}/photos")] // api/members/bob-id/photos
         public async Task<ActionResult<IReadOnlyList<Photo>>> GetMemberPhotos(string id)
         {
-            var photos = await unitOfWork.MemberRepository.GetMemberPhotosAsync(id);
+            var currentMemberId = User.GetMemberId();
+            var photos = await unitOfWork.MemberRepository.GetMemberPhotosAsync(id, currentMemberId);
             return Ok(photos);
         }
 
@@ -73,12 +74,6 @@ namespace API.Controllers
                 PublicId = result.PublicId,
                 MemberId = memberId
             };
-
-            if (member.ImageUrl is null)
-            {
-                member.ImageUrl = photo.Url;
-                member.User.ImageUrl = photo.Url;
-            }
 
             member.Photos.Add(photo);
 

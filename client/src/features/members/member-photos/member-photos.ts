@@ -37,9 +37,6 @@ export class MemberPhotos implements OnInit {
         this.photos.update((currentPhotos) => [...currentPhotos, photo]);
         this.memberService.editMode.set(false);
         this.loading.set(false);
-        if (!this.memberService.member()?.imageUrl) {
-          this.setMainPhotoLocal(photo);
-        }
       },
       error: (error) => {
         console.error('Error uploading photo: ', error);

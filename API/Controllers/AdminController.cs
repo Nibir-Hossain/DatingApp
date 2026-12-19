@@ -1,4 +1,6 @@
+using API.DTOs;
 using API.Entities;
+using API.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -6,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace API.Controllers;
 
-public class AdminController(UserManager<AppUser> userManager) : BaseAPIController
+public class AdminController(UserManager<AppUser> userManager, IUnitOfWork unitOfWork, IPhotoService photoService) : BaseAPIController
 {
     [Authorize(Policy = "RequireAdminRole")]
     [HttpGet("users-with-roles")]
@@ -50,8 +52,49 @@ public class AdminController(UserManager<AppUser> userManager) : BaseAPIControll
 
     [Authorize(Policy = "ModeratePhotoRole")]
     [HttpGet("photos-to-moderate")]
-    public ActionResult GetPhotosForModeration()
+    public async Task<ActionResult<PhotosForModerationDto>> GetPhotosForModeration()
     {
-        return Ok("Admins or moderators can see this");
+        return Ok(await unitOfWork.PhotoRepository.GetPhotosForModeration());
+    }
+
+    [Authorize(Policy = "ModeratePhotoRole")]
+    [HttpPut("approve-photo/{id}")]
+    public async Task<ActionResult> ApprovePhoto(int id)
+    {
+        var photo = await unitOfWork.PhotoRepository.GetPhotoByIdAsync(id);
+        if (photo is null || photo.IsApproved) return BadRequest("Cannot approve this photo");
+
+        var member = await unitOfWork.MemberRepository.GetMemberForUpdateAsync(photo.MemberId);
+        if (member is null) return BadRequest("Could not get member");
+
+        await unitOfWork.PhotoRepository.ApprovePhoto(photo.Id);
+
+        if (member.ImageUrl is null)
+        {
+            member.ImageUrl = photo.Url;
+            member.User.ImageUrl = photo.Url;
+            member.Photos.Add(photo);
+        }
+
+        if (await unitOfWork.Complete()) return Ok();
+        return BadRequest("Failed to approve photo");
+    }
+
+    [Authorize(Policy = "ModeratePhotoRole")]
+    [HttpPut("reject-photo/{id}")]
+    public async Task<ActionResult> RejectPhoto(int id)
+    {
+        var photo = await unitOfWork.PhotoRepository.GetPhotoByIdAsync(id);
+        if (photo is null || photo.IsApproved || photo.PublicId is null) return BadRequest("Cannot reject this photo");
+
+        var member = await unitOfWork.MemberRepository.GetMemberForUpdateAsync(photo.MemberId);
+        if (member is null) return BadRequest("Could not get member");
+
+        var result = await photoService.DeletePhotoAsync(photo.PublicId);
+        if (result.Error is not null) return BadRequest(result.Error.Message);
+
+        member.Photos.Remove(photo);
+        if (await unitOfWork.Complete()) return Ok();
+        return BadRequest("Failed to reject photo");
     }
 }

@@ -17,12 +17,14 @@ public class MemberRepository(AppDbContext context) : IMemberRepository
         return await context.Members.Include(x => x.User).Include(x => x.Photos).SingleOrDefaultAsync(y => y.Id == id);
     }
 
-    public async Task<IReadOnlyList<Photo>> GetMemberPhotosAsync(string memberId)
+    public async Task<IReadOnlyList<Photo>> GetMemberPhotosAsync(string memberId, string currentMemberId)
     {
-        return await context.Members
-        .Where(m => m.Id == memberId)
-        .SelectMany(x => x.Photos)
-        .ToListAsync();
+        var query = context.Members.Where(m => m.Id == memberId).SelectMany(x => x.Photos);
+        if (memberId != currentMemberId)
+        {
+            query = query.Where(x => x.IsApproved);
+        }
+        return await query.ToListAsync();
     }
 
     public async Task<PaginatedResult<Member>> GetMembersAsync(MemberParams memberParams)

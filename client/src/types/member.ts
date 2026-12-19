@@ -14,8 +14,15 @@ export type Member = {
 export type Photo = {
   id: number;
   url: string;
+  isApproved: boolean;
   publicId?: string;
   memberId: string;
+};
+
+export type PhotosForApproval = {
+  photoId: number;
+  url: string;
+  isApproved: boolean;
 };
 
 export type EditableMember = {
