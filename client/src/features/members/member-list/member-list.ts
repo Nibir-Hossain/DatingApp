@@ -47,9 +47,7 @@ export class MemberList implements OnInit {
     this.modal.open();
   }
 
-  onClose() {
-    console.log('Modal clsoed');
-  }
+  onClose() {}
 
   onFilterChange(data: MemberParams) {
     this.memberParams = { ...data };
